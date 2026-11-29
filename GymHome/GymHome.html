@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#121511">
+  <meta name="description" content="Organize sua ficha e registre seus treinos offline.">
+  <title>GymHome</title>
+
+  <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAPHSURBVHhe7dqxahVBGIZhb8PaGxCxEgStbERrLQKCwUaIiILEzsJavAMbG6s0ViIIXkCwsbHzGqwj5zQ/xJ3BwwYmk+8pnmbP7s/M7nm7ufTjz5sTSCUAogmAaAIgmgCIJgCiCYBoAiCaAIgmAKIJgGgCIJoAiCYAogmAaAIgmgCIJgCiCYBoAiCaAIgmAKIJgGgCIJoAiCYAogmAaAIgmgCIJgCiCYBoAiCaAIgmAKIJgGgCIJoAiCYAogmAaAIgmgCIJgCiCYBoAiCaAIgmAKIJgGgCIJoAiCYAogmAaAIgmgCIJgCiCYBoAiCaAIgmAKIJgGgCIJoAiCYAogmAaAIgmgCIJgCiXdgA9g9vn1y5enmVzYyl2bN5/f7e4v52cf/R9cXZsxNAhwCKACYjgCKANgF0CKAIYDICKAJoE0CHAIoAJiOAIoA2AXQIoAhgMgIoAmgTQIcAigAmI4AigDYBdAigCGAyAigCaDv3AXz7/Wr78v/Xh6+Pt88JoJxlAEfHB/+8857N/afXc56c+wC+/Hq5+EFa3n16uH1OAOUsA/j4/cni7y2b+0+v5zwRQIcAigAGEcB6AmgTQIcAigAGEcB6AmgTQIcAigAGEcB6AmgTQIcAigAGEcB6AmgTQIcAigAGGRnA3oub2w84u2dv7yzubxcCGGRkAHf3ri1en83mz7t0fRcCGEQA6wmgTQAdAigCGEQA6wmgTQAdAigCGEQA6wmgTQAdAigCGEQA6wmgTQAdAigCGEQA6wmgTQAdAigCGGRkAA+e3tgeJJvd/uGtxf3tQgCDjAxgM+P0ema0iWBpf7sQwCACWE8AbQLoEEARwCACWE8AbQLoEEARwCACWE8AbQLoEEARwCACWE8AbQLoEEARwCACWE8AbQLoEEARwGQEUM4ygItGAB0CKAKYjACKANoE0CGAIoDJCKAIoE0AHQIoApiMAIoA2gTQIYAigMkIoAigTQAdAigCmIwAigDaBNAhgCKAyQigCKDtwgbw+efz7UnENTYzlmbPZnOidml/uzg6PlicPbsLGwD8DwEQTQBEEwDRBEA0ARBNAEQTANEEQDQBEE0ARBMA0QRANAEQTQBEEwDRBEA0ARBNAEQTANEEQDQBEE0ARBMA0QRANAEQTQBEEwDRBEA0ARBNAEQTANEEQDQBEE0ARBMA0QRANAEQTQBEEwDRBEA0ARBNAEQTANEEQDQBEE0ARBMA0QRANAEQTQBEEwDRBEA0ARBNAEQTANEEQDQBEE0ARBMA0QRANAEQTQBEEwDB3pz8BeQ3Lp9ur9MzAAAAAElFTkSuQmCC">
+
+  <style>:root {
+  color-scheme: dark;
+  font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+  --bg: #121511;
+  --sidebar: #171b16;
+  --surface: #1d231b;
+  --border: #353f30;
+  --text: #f3f5ed;
+  --muted: #b4c0ab;
+  --accent: #d2f582;
+  --accent-dark: #233019;
+  --danger: #ffad9d;
+  background: var(--bg);
+  color: var(--text);
+  accent-color: var(--accent);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+button, input, summary, a { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+[hidden] { display: none !important; }
+svg { display: block; width: 21px; height: 21px; flex: none; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: clamp(2.35rem, 5.8vw, 4.6rem); line-height: 1; letter-spacing: -.065em; }
+h2 { font-size: 1.33rem; letter-spacing: -.025em; }
+h3 { font-size: 1.35rem; letter-spacing: -.027em; overflow-wrap: anywhere; }
+.muted { color: var(--muted); }
+.skip { position: fixed; left: 12px; top: -100px; z-index: 10; background: var(--accent); color: var(--bg); padding: 12px; }
+.skip:focus { top: 12px; }
+
+.sidebar {
+  position: fixed; inset: 0 auto 0 0; width: 234px; padding: 35px 18px 24px;
+  display: flex; flex-direction: column; background: var(--sidebar); border-right: 1px solid var(--border); z-index: 2;
+}
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 11px; font-size: 1.43rem; font-weight: 750; letter-spacing: -.05em; }
+.brand-icon { display: grid; place-items: center; height: 41px; width: 41px; border-radius: 12px; background: var(--accent); color: var(--accent-dark); }
+.brand-icon svg { width: 24px; height: 24px; }
+nav { display: grid; gap: 6px; margin-top: 54px; }
+nav button {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 48px; border-radius: 11px;
+  background: transparent; color: var(--muted); border: 1px solid transparent; text-align: left; font-weight: 600;
+}
+nav button[aria-current] { background: #2a3622; border-color: #3c4b32; color: var(--accent); }
+nav button:hover { background: #283023; color: var(--text); }
+.local-note { display: flex; align-items: center; gap: 9px; margin: auto 8px 0; padding: 18px 1px 0; border-top: 1px solid var(--border); color: var(--muted); font-size: .9rem; }
+.local-note svg { width: 17px; height: 17px; color: var(--accent); }
+.workspace { margin-left: 234px; }
+.topbar {
+  height: 78px; padding: 0 clamp(25px, 5vw, 76px); display: flex; justify-content: space-between; align-items: center;
+  border-bottom: 1px solid var(--border); color: var(--muted);
+}
+.topbar p { font-size: .9rem; }
+.topbar p::first-letter { text-transform: uppercase; }
+.mobile-brand { display: none; }
+.avatar, .icon-button {
+  display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; padding: 0;
+  color: var(--accent); background: #283422; border: 1px solid var(--border); font-weight: 700;
+}
+.icon-button { color: var(--muted); background: transparent; border-color: transparent; }
+.icon-button:hover, .avatar:hover { background: #333e2d; color: var(--text); }
+main { max-width: 1250px; margin: auto; padding: 36px clamp(25px, 5vw, 76px) 60px; }
+main:focus { outline: none; }
+.hero {
+  display: flex; justify-content: space-between; gap: 24px; align-items: flex-end; margin-bottom: 23px;
+  border-radius: 23px; padding: clamp(21px, 4vw, 43px);
+  background: radial-gradient(ellipse at 100% 4%, #344c25, transparent 64%), linear-gradient(125deg, #232e1e, #1c2719);
+  border: 1px solid #3e5034;
+}
+.kicker { font-size: .76rem; font-weight: 750; color: var(--accent); letter-spacing: .15em; margin-bottom: 12px; }
+.hero-subtitle { margin-top: 14px; line-height: 1.5; }
+.button {
+  display: inline-flex; justify-content: center; align-items: center; gap: 8px; padding: 10px 15px;
+  min-height: 43px; border: 1px solid transparent; border-radius: 10px; font-weight: 650;
+  line-height: 1.2; text-align: center; white-space: nowrap;
+}
+.button svg { width: 18px; height: 18px; }
+.primary { background: var(--accent); color: var(--accent-dark); }
+.primary:hover { background: #e0ffa0; }
+.secondary { color: var(--text); background: #283223; border-color: #3c4835; }
+.secondary:hover { background: #35422e; }
+.danger { border-color: #75483f; background: #39251f; color: var(--danger); }
+.danger:hover { background: #51332b; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 15px; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.stat { display: flex; align-items: center; gap: 12px; padding: 15px; min-width: 0; }
+.stat strong { display: block; font-size: 1.5rem; line-height: 1.1; letter-spacing: -.05em; }
+.stat .muted { margin-top: 3px; font-size: .86rem; }
+.stat-icon, .card-icon, .empty-icon {
+  display: grid; place-items: center; width: 43px; height: 43px; flex: none; border-radius: 12px;
+  background: #2b3824; color: var(--accent);
+}
+.week-section { margin: 31px 0; }
+.week-section h2 { margin-bottom: 13px; }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.day { display: grid; place-items: center; gap: 4px; min-height: 83px; padding: 8px 1px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; font-size: .85rem; }
+.day strong { font-size: 1.24rem; color: var(--text); }
+.day:hover { background: #283223; }
+.day[aria-pressed="true"] { background: #2a3921; border-color: #aace65; color: var(--accent); }
+.day[aria-pressed="true"] strong { color: var(--accent); }
+.day-dot { width: 5px; height: 5px; border-radius: 50%; }
+.day-dot.marked { background: var(--accent); }
+.section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 15px; margin-bottom: 14px; }
+.section-heading > span { white-space: nowrap; font-size: .9rem; }
+.cards, .settings { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.workout-card, .setting { padding: 20px; }
+.card-top { display: flex; justify-content: space-between; margin-bottom: 13px; }
+.card-description { margin-top: 5px; font-size: .9rem; }
+.exercise-list { list-style: none; padding: 0; margin: 15px 0; }
+.exercise-list li { border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; font-size: .94rem; }
+.exercise-list li strong { font-weight: 600; overflow-wrap: anywhere; }
+.exercise-list li span { white-space: nowrap; color: var(--muted); }
+.card-actions .button { width: 100%; }
+.more { margin-top: 29px; }
+.empty {
+  border: 1px dashed #435139; background: #191f17; border-radius: 15px; min-height: 187px; display: grid;
+  place-items: center; align-content: center; gap: 8px; padding: 22px; text-align: center;
+}
+.empty strong { font-size: 1.07rem; }
+.empty p { color: var(--muted); line-height: 1.4; }
+.empty .button { margin-top: 5px; }
+.history { display: grid; gap: 10px; }
+.history summary { display: flex; align-items: center; gap: 12px; margin: 2px; padding: 13px; cursor: pointer; border-radius: 12px; overflow-wrap: anywhere; }
+.history summary::-webkit-details-marker { display: none; }
+.history summary::after { content: "+"; color: var(--accent); font-size: 1.25rem; margin-left: auto; }
+.history details[open] summary::after { content: "−"; }
+.history summary .muted { display: block; font-size: .9rem; margin-top: 4px; }
+.history-details { padding: 0 15px 15px; }
+.setting h2, .setting .muted { margin-top: 12px; }
+.setting .muted { line-height: 1.5; }
+.setting form, .backup-actions { display: grid; gap: 10px; margin-top: 14px; }
+.setting > .button { margin-top: 15px; }
+.setting form > .button { justify-self: start; }
+.warning { border: 1px solid #75483f; color: var(--danger); border-radius: 10px; line-height: 1.4; padding: 12px; margin-bottom: 12px; }
+
+dialog {
+  color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 22px;
+  width: min(570px, calc(100% - 24px)); max-height: calc(100% - 32px); overflow-y: auto; overscroll-behavior: contain;
+}
+dialog::backdrop { background: rgb(7 10 6 / 78%); }
+body:has(dialog[open]) { overflow: hidden; }
+.dialog-header { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 12px; overflow-wrap: anywhere; }
+.dialog-header .icon-button { margin-right: -7px; flex: none; }
+dialog p { line-height: 1.5; }
+form label:not(.day-choice, .session-row) { display: grid; gap: 5px; color: var(--muted); font-size: .9rem; min-width: 0; }
+input:not([type="checkbox"], [type="file"]) {
+  width: 100%; min-width: 0; background: #141a13; color: var(--text); border: 1px solid #434e3d;
+  border-radius: 9px; padding: 10px; min-height: 43px; font-size: 1rem;
+}
+input::placeholder { color: #9ca596; }
+fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
+legend { color: var(--muted); margin: 0 0 7px; padding: 0; font-size: .9rem; }
+.editor-days { margin: 17px 0; }
+.editor-days > div { display: flex; gap: 6px; flex-wrap: wrap; }
+.day-choice { position: relative; cursor: pointer; }
+.day-choice input { position: absolute; opacity: 0; }
+.day-choice span { display: block; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; color: var(--muted); }
+.day-choice input:checked + span { color: var(--accent); border-color: #aace65; background: #2a3921; }
+.day-choice input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.editor-exercise { border: 1px solid var(--border); border-radius: 11px; padding: 8px 11px 11px; margin-bottom: 12px; }
+.editor-exercise legend { padding: 0 3px; margin: 0; }
+.exercise-title { display: grid; grid-template-columns: minmax(0, 1fr) 42px; gap: 6px; align-items: end; }
+.exercise-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.dialog-actions { display: flex; gap: 7px; justify-content: flex-end; flex-wrap: wrap; margin-top: 18px; }
+.form-error { color: var(--danger); margin-top: 10px; }
+.session-list { margin-top: 12px; }
+.session-row { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--border); padding: 10px 0; cursor: pointer; }
+.session-row input { width: 20px; height: 20px; flex: none; }
+.session-row span span { display: block; margin-top: 3px; font-size: .88rem; }
+.session-row strong { overflow-wrap: anywhere; }
+#notice {
+  position: fixed; z-index: 5; bottom: 20px; right: 20px; width: max-content; max-width: calc(100% - 40px);
+  padding: 12px 16px; border-radius: 10px; background: var(--accent); color: var(--accent-dark);
+  box-shadow: 0 4px 20px #0005; opacity: 0; pointer-events: none;
+}
+#notice.visible { opacity: 1; }
+
+@media (max-width: 850px) {
+  .sidebar {
+    inset: auto 0 0; width: 100%; padding: 3px 12px max(4px, env(safe-area-inset-bottom));
+    border-right: 0; border-top: 1px solid var(--border);
+  }
+  .sidebar .brand, .local-note, .topbar p { display: none; }
+  nav { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
+  nav button { flex-direction: column; justify-content: center; gap: 4px; padding: 6px 2px; text-align: center; font-size: .78rem; }
+  nav button svg { width: 19px; height: 19px; }
+  .workspace { margin: 0; }
+  .topbar { height: 62px; padding-inline: 16px; }
+  .mobile-brand { display: flex; padding: 0; }
+  .brand-icon { width: 35px; height: 35px; border-radius: 10px; }
+  .brand-icon svg { width: 21px; height: 21px; }
+  .avatar { width: 37px; height: 37px; }
+  main { padding: 16px 16px 90px; }
+  #notice { bottom: max(69px, calc(62px + env(safe-area-inset-bottom))); }
+}
+@media (max-width: 560px) {
+  .hero { flex-direction: column; align-items: flex-start; gap: 14px; margin-bottom: 13px; border-radius: 18px; }
+  .hero-subtitle { margin-top: 9px; }
+  .stats { gap: 6px; }
+  .stat { padding: 9px; flex-direction: column; align-items: flex-start; gap: 5px; border-radius: 11px; }
+  .stat-icon { width: 28px; height: 28px; border-radius: 8px; }
+  .stat-icon svg { width: 17px; height: 17px; }
+  .stat .muted { font-size: .77rem; }
+  .week-section { margin: 23px 0; }
+  .week { gap: 4px; }
+  .day { min-height: 63px; border-radius: 8px; font-size: .75rem; }
+  .day strong { font-size: 1.06rem; }
+  .cards, .settings { grid-template-columns: 1fr; }
+  dialog { padding: 15px; }
+}
+</style>
+
+
+</head>
+<body>
+  <a class="skip" href="#main">Ir para o conteúdo</a>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-icon" data-icon="dumbbell"></span><span>GymHome</span></div>
+    <nav aria-label="Navegação principal">
+      <button type="button" data-route="treinos" data-icon="dumbbell">Treinos</button>
+      <button type="button" data-route="historico" data-icon="calendar">Histórico</button>
+      <button type="button" data-route="perfil" data-icon="user">Perfil</button>
+    </nav>
+    <div class="local-note"><span data-icon="shield"></span><span>Dados neste aparelho</span></div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="brand mobile-brand"><span class="brand-icon" data-icon="dumbbell"></span><span>GymHome</span></div>
+      <p id="today"></p>
+      <button class="avatar" type="button" data-route="perfil" aria-label="Abrir perfil" data-icon="user"></button>
+    </header>
+    <main id="main" tabindex="-1"></main>
+  </div>
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <input id="backup-file" type="file" accept=".json,application/json" hidden>
+<script>(() => {
+  'use strict'
+
+  const createProfile = () => ({ name: '', workouts: [], history: [] })
+  const days = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
+  const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value)
+  const isText = (value, max, empty = false) =>
+    typeof value === 'string' && value.length <= max && (empty || value.trim().length > 0)
+  const intBetween = (value, min, max) => Number.isInteger(value) && value >= min && value <= max
+  const isId = value => typeof value === 'string' && /^[a-z0-9-]{1,60}$/.test(value)
+  const hasUniqueIds = items => new Set(items.map(item => item.id)).size === items.length
+  const isValidDate = value => typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value) &&
+    Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value
+
+  function exercise(value) {
+    if (!isRecord(value) || !isId(value.id) || !isText(value.name, 70) ||
+      !intBetween(value.sets, 1, 30) || !intBetween(value.reps, 1, 999) ||
+      !Number.isFinite(value.weight) || value.weight < 0 || value.weight > 9999) {
+      throw new Error('Exercício inválido.')
+    }
+    return { id: value.id, name: value.name.trim(), sets: value.sets, reps: value.reps, weight: value.weight }
+  }
+
+  function exerciseList(values) {
+    if (!Array.isArray(values) || values.length < 1 || values.length > 40) throw new Error('Ficha inválida.')
+    const items = values.map(exercise)
+    if (!hasUniqueIds(items)) throw new Error('Exercícios duplicados no arquivo.')
+    return items
+  }
+
+  function workout(value) {
+    if (!isRecord(value) || !isId(value.id) || !isText(value.name, 70) ||
+      !Array.isArray(value.days) || !value.days.every(day => intBetween(day, 0, 6)) ||
+      new Set(value.days).size !== value.days.length) throw new Error('Treino inválido.')
+    return { id: value.id, name: value.name.trim(), days: [...value.days].sort(), exercises: exerciseList(value.exercises) }
+  }
+
+  function session(value) {
+    if (!isRecord(value) || !isId(value.id) || !isText(value.name, 70) || !isValidDate(value.completedAt)) {
+      throw new Error('Registro inválido.')
+    }
+    return { id: value.id, name: value.name.trim(), completedAt: value.completedAt, exercises: exerciseList(value.exercises) }
+  }
+
+  function serialize(profile) {
+    return JSON.stringify({ app: 'GymHome', version: 1, profile })
+  }
+
+  function deserialize(text) {
+    const envelope = JSON.parse(text.replace(/^\uFEFF/, ''))
+    if (!isRecord(envelope) || envelope.app !== 'GymHome' || envelope.version !== 1 || !isRecord(envelope.profile)) {
+      throw new Error('Selecione um backup do GymHome no formato JSON.')
+    }
+    const { name, workouts, history } = envelope.profile
+    if (!isText(name, 60, true) || !Array.isArray(workouts) || !Array.isArray(history)) {
+      throw new Error('O backup tem dados inválidos ou incompletos.')
+    }
+    const validatedWorkouts = workouts.map(workout)
+    const validatedHistory = history.map(session)
+    if (!hasUniqueIds(validatedWorkouts) || !hasUniqueIds(validatedHistory)) throw new Error('O backup contém registros duplicados.')
+    return { name: name.trim(), workouts: validatedWorkouts, history: validatedHistory }
+  }
+
+  function localDate(value = new Date()) {
+    const year = value.getFullYear()
+    const month = String(value.getMonth() + 1).padStart(2, '0')
+    const day = String(value.getDate()).padStart(2, '0')
+    return [year, month, day].join('-')
+  }
+
+  globalThis.GymHomeProfile = { createProfile, days, exercise, workout, serialize, deserialize, localDate }
+})()
+;
+(() => {
+  'use strict'
+
+  const { createProfile, days, exercise, workout, serialize, deserialize, localDate } = globalThis.GymHomeProfile
+  const storageKey = 'gymhome.profile.v1'
+  const main = document.querySelector('#main')
+  const dialog = document.querySelector('#dialog')
+  const fileInput = document.querySelector('#backup-file')
+  const notice = document.querySelector('#notice')
+  const routes = ['treinos', 'historico', 'perfil']
+  const weekday = date => (date.getDay() + 6) % 7
+  const number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
+  let profile = createProfile()
+  let route = 'treinos'
+  let currentDay = weekday(new Date())
+  let activeWorkout
+  let deferredInstall
+  let noticeTimer
+  let storageIssue = false
+
+  const icons = {
+    dumbbell: '<path d="M6 5h3v14H6zM15 5h3v14h-3zM3 8h3v8H3zM18 8h3v8h-3zM9 12h6"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+    user: '<circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>',
+    shield: '<path d="M12 22s7-3.5 7-10V5l-7-3-7 3v7c0 6.5 7 10 7 10zM9 12l2 2 4-4"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    play: '<path d="m8 5 12 7-12 7z"/>',
+    pencil: '<path d="m4 16-1 5 5-1L21 7l-4-4L4 16zM14 6l4 4"/>',
+    close: '<path d="m6 6 12 12M18 6 6 18"/>',
+    check: '<path d="m5 12 4 4L19 6"/>',
+    download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
+    upload: '<path d="M12 15V3m-5 5 5-5 5 5M4 16v5h16v-5"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    list: '<path d="m3 7 1 1 2-2m-3 6 1 1 2-2m-3 6 1 1 2-2M10 7h10m-10 5h10m-10 5h10"/>'
+  }
+
+  function icon(name) {
+    return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">' + icons[name] + '</svg>'
+  }
+
+  function escape(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char])
+  }
+
+  function id() {
+    return globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + '-' + Math.random().toString(36).slice(2)
+  }
+
+  function notify(message) {
+    if (dialog.open) dialog.append(notice)
+    notice.textContent = message
+    notice.classList.add('visible')
+    clearTimeout(noticeTimer)
+    noticeTimer = setTimeout(() => notice.classList.remove('visible'), 4500)
+  }
+
+  let lastSaved
+  try {
+    lastSaved = localStorage.getItem(storageKey)
+    if (lastSaved) profile = deserialize(lastSaved)
+  } catch {
+    storageIssue = true
+  }
+
+  function save(nextProfile) {
+    try {
+      if (localStorage.getItem(storageKey) !== lastSaved) {
+        notify('O perfil mudou em outra janela. Recarregue esta página antes de salvar.')
+        return false
+      }
+      const data = serialize(nextProfile)
+      localStorage.setItem(storageKey, data)
+      lastSaved = data
+      profile = nextProfile
+      storageIssue = false
+      return true
+    } catch {
+      notify('Não foi possível salvar no aparelho. Verifique o espaço e o armazenamento do navegador.')
+      return false
+    }
+  }
+
+  function button(text, action, iconName, className = 'button secondary', attributes = '') {
+    return '<button type="button" class="' + className + '" data-action="' + action + '" ' + attributes + '>' +
+      (iconName ? icon(iconName) : '') + '<span>' + text + '</span></button>'
+  }
+
+  function heading(kicker, title, subtitle, action = '') {
+    return '<section class="hero"><div><p class="kicker">' + kicker + '</p><h1>' + title +
+      '</h1><p class="muted hero-subtitle">' + subtitle + '</p></div>' + action + '</section>'
+  }
+
+  function labelCount(count, singular, plural) {
+    return count + ' ' + (count === 1 ? singular : plural)
+  }
+
+  function exerciseRows(exercises) {
+    return '<ul class="exercise-list">' + exercises.map(item =>
+      '<li><strong>' + escape(item.name) + '</strong><span>' + item.sets + ' × ' + item.reps +
+      (item.weight ? ' · ' + number.format(item.weight) + ' kg' : '') + '</span></li>').join('') + '</ul>'
+  }
+
+  function empty(iconName, title, description, action = '') {
+    return '<div class="empty"><span class="empty-icon">' + icon(iconName) + '</span><strong>' +
+      title + '</strong><p>' + description + '</p>' + action + '</div>'
+  }
+
+  function workoutCard(item) {
+    const itemId = 'data-id="' + item.id + '"'
+    const weekdayList = item.days.map(day => days[day]).join(' · ') || 'Sem dia fixo'
+    return '<article class="card workout-card"><div class="card-top"><span class="card-icon">' + icon('dumbbell') +
+      '</span><button class="icon-button" type="button" aria-label="Editar ' + escape(item.name) +
+      '" data-action="edit" ' + itemId + '>' + icon('pencil') + '</button></div><h3>' + escape(item.name) +
+      '</h3><p class="muted card-description">' + weekdayList + ' · ' +
+      labelCount(item.exercises.length, 'exercício', 'exercícios') + '</p>' +
+      exerciseRows(item.exercises) + '<div class="card-actions">' +
+      button('Iniciar treino', 'start', 'play', 'button primary', itemId) + '</div></article>'
+  }
+
+  function trainingScreen() {
+    const today = new Date()
+    const todayKey = localDate(today)
+    const completedToday = profile.history.filter(item => localDate(new Date(item.completedAt)) === todayKey).length
+    const selected = profile.workouts.filter(item => item.days.includes(currentDay) || !item.days.length)
+    const onDemand = profile.workouts.filter(item => !selected.includes(item))
+    const todayIndex = weekday(today)
+    const weekStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - todayIndex)
+    const week = days.map((day, index) => {
+      const date = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + index)
+      const hasWorkout = profile.workouts.some(item => item.days.includes(index))
+      return '<button class="day" type="button" data-action="day" data-day="' + index +
+        '" aria-pressed="' + (index === currentDay) + '"' + (index === todayIndex ? ' aria-current="date"' : '') +
+        '><span>' + day + '</span><strong>' + date.getDate() + '</strong>' +
+        '<span class="day-dot' + (hasWorkout ? ' marked' : '') + '" aria-hidden="true"></span></button>'
+    }).join('')
+    const stats = [
+      ['dumbbell', profile.workouts.length, 'Treinos na ficha'],
+      ['check', completedToday, 'Concluídos hoje'],
+      ['calendar', profile.history.length, 'Sessões no histórico']
+    ].map(([name, count, label]) => '<div class="stat card"><span class="stat-icon">' + icon(name) +
+      '</span><div><strong>' + count + '</strong><div class="muted">' + label + '</div></div></div>').join('')
+    const newButton = button('Novo treino', 'new', 'plus', 'button primary')
+    return heading('FICHA DE TREINO', 'Meus treinos', 'Organize sua semana e registre suas sessões.', newButton) +
+      '<div class="stats">' + stats + '</div><section class="week-section"><h2>Esta semana</h2>' +
+      '<div class="week">' + week + '</div></section><section><div class="section-heading"><h2>' +
+      (currentDay === todayIndex ? 'Treinos de hoje' : 'Treinos de ' + days[currentDay].toLowerCase()) +
+      '</h2><span class="muted">' + labelCount(selected.length, 'treino', 'treinos') + '</span></div>' +
+      (selected.length ? '<div class="cards">' + selected.map(workoutCard).join('') + '</div>' :
+        empty('dumbbell', profile.workouts.length ? 'Sem treino para este dia' : 'Sua ficha começa aqui',
+          profile.workouts.length ? 'Escolha outro dia ou inicie um treino da sua ficha.' :
+            'Adicione um treino e escolha os dias da semana em que quer praticar.',
+          profile.workouts.length ? '' : button('Criar primeiro treino', 'new', 'plus'))) + '</section>' +
+      (onDemand.length ? '<section class="more"><div class="section-heading"><h2>Outros treinos da ficha</h2></div>' +
+        '<div class="cards">' + onDemand.map(workoutCard).join('') + '</div></section>' : '')
+  }
+
+  function historyScreen() {
+    const items = [...profile.history].sort((a, b) => b.completedAt.localeCompare(a.completedAt))
+    const date = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeStyle: 'short' })
+    return heading('SESSÕES CONCLUÍDAS', 'Histórico', 'Consulte as sessões de treino que você registrou.') +
+      (items.length ? '<div class="history">' + items.map(item => '<details class="card"><summary><span class="card-icon">' +
+        icon('check') + '</span><span><strong>' + escape(item.name) + '</strong><span class="muted">' +
+        date.format(new Date(item.completedAt)) + ' · ' + labelCount(item.exercises.length, 'exercício', 'exercícios') +
+        '</span></span></summary><div class="history-details">' + exerciseRows(item.exercises) +
+        button('Excluir registro', 'delete-session', '', 'button danger', 'data-id="' + item.id + '"') +
+        '</div></details>').join('') + '</div>' : empty('clock', 'Nenhum treino registrado',
+          'Ao concluir uma sessão, ela aparece aqui.', button('Ver treinos', 'go-workouts', 'dumbbell')))
+  }
+
+  function profileScreen() {
+    const canInstall = !matchMedia('(display-mode: standalone)').matches && !navigator.standalone && location.protocol !== 'file:'
+    return heading('CONFIGURAÇÕES', 'Meu perfil', 'Seus dados ficam no aparelho. Use um backup para levá-los a outro dispositivo.') +
+      '<div class="settings"><section class="card setting"><span class="card-icon">' + icon('user') +
+      '</span><h2>Dados pessoais</h2><form id="profile-form"><label>Nome ou apelido<input name="name" maxlength="60" placeholder="Como quer ser chamado?" value="' +
+      escape(profile.name) + '"></label><button class="button primary" type="submit">Salvar perfil</button></form></section>' +
+      '<section class="card setting"><span class="card-icon">' + icon('shield') +
+      '</span><h2>Backup do perfil</h2><p class="muted">O arquivo JSON inclui seu nome, ficha de treino e histórico.</p><div class="backup-actions">' +
+      button('Exportar arquivo', 'export', 'download') + button('Importar arquivo', 'import', 'upload') + '</div></section>' +
+      (canInstall ? '<section class="card setting"><span class="card-icon">' + icon('download') +
+        '</span><h2>Instalar GymHome</h2><p class="muted" id="offline-status">Verificando disponibilidade offline…</p>' +
+        button('Instalar aplicativo', 'install', 'download') + '</section>' : '') + '</div>'
+  }
+
+  function render() {
+    const screens = { treinos: trainingScreen, historico: historyScreen, perfil: profileScreen }
+    const warning = storageIssue ? '<p class="warning">O perfil salvo não pôde ser carregado. Você pode recuperar os dados importando um backup.</p>' : ''
+    main.innerHTML = warning + screens[route]()
+    document.querySelectorAll('nav [data-route]').forEach(link => {
+      if (link.dataset.route === route) link.setAttribute('aria-current', 'page')
+      else link.removeAttribute('aria-current')
+    })
+    const avatar = document.querySelector('.avatar')
+    avatar.innerHTML = profile.name ? escape(Array.from(profile.name)[0].toLocaleUpperCase('pt-BR')) : icon('user')
+    updateOfflineStatus()
+  }
+
+  function navigate(next) {
+    if (route === next) return
+    route = next
+    render()
+    window.scrollTo(0, 0)
+    main.focus({ preventScroll: true })
+  }
+
+  function openDialog(title, body) {
+    dialog.innerHTML = '<header class="dialog-header"><h2 id="dialog-title">' + title +
+      '</h2><button type="button" class="icon-button" aria-label="Fechar" data-action="close">' + icon('close') + '</button></header>' + body
+    if (!dialog.open) dialog.showModal()
+  }
+
+  function confirmDialog(title, description, confirmLabel, callback, destructive = false) {
+    openDialog(title, '<p class="muted">' + description + '</p><div class="dialog-actions">' +
+      button('Cancelar', 'close', '') + '<button class="button ' + (destructive ? 'danger' : 'primary') +
+      '" id="confirm-action" type="button">' + confirmLabel + '</button></div>')
+    dialog.querySelector('#confirm-action').addEventListener('click', () => {
+      if (callback() !== false) dialog.close()
+    })
+  }
+
+  function exerciseEditor(item = { id: id(), name: '', sets: 3, reps: 12, weight: 0 }) {
+    return '<fieldset class="editor-exercise" data-id="' + item.id + '"><legend>Exercício</legend>' +
+      '<div class="exercise-title"><label>Nome<input name="exercise-name" maxlength="70" required value="' +
+      escape(item.name) + '" placeholder="Ex.: Agachamento"></label>' +
+      '<button type="button" class="icon-button" data-action="remove-exercise" aria-label="Remover exercício">' +
+      icon('close') + '</button></div><div class="exercise-fields">' +
+      '<label>Séries<input name="sets" type="number" inputmode="numeric" required min="1" max="30" value="' + item.sets + '"></label>' +
+      '<label>Repetições<input name="reps" type="number" inputmode="numeric" required min="1" max="999" value="' + item.reps + '"></label>' +
+      '<label>Carga (kg)<input name="weight" type="text" inputmode="decimal" maxlength="7" value="' +
+      String(item.weight).replace('.', ',') + '" placeholder="0"></label></div></fieldset>'
+  }
+
+  function openEditor(item) {
+    const initialDays = item?.days ?? [currentDay]
+    const dayInputs = days.map((day, index) => '<label class="day-choice"><input type="checkbox" name="day" value="' +
+      index + '"' + (initialDays.includes(index) ? ' checked' : '') + '><span>' + day + '</span></label>').join('')
+    openDialog(item ? 'Editar treino' : 'Novo treino',
+      '<form id="workout-form" data-id="' + (item?.id ?? id()) + '"><label>Nome do treino<input name="workout-name" maxlength="70" required value="' +
+      escape(item?.name ?? '') + '" placeholder="Ex.: Peito e tríceps"></label>' +
+      '<fieldset class="editor-days"><legend>Dias da semana</legend><div>' + dayInputs + '</div></fieldset>' +
+      '<div id="editor-exercises">' + (item?.exercises.map(exerciseEditor).join('') ?? exerciseEditor()) + '</div>' +
+      button('Adicionar exercício', 'add-exercise', 'plus') +
+      '<p class="form-error" role="alert" hidden></p><div class="dialog-actions">' +
+      (item ? button('Excluir treino', 'delete-workout', '', 'button danger', 'data-id="' + item.id + '"') : '') +
+      '<button class="button primary" type="submit">Salvar treino</button></div></form>')
+  }
+
+  function saveWorkout(form) {
+    const error = form.querySelector('.form-error')
+    try {
+      const data = new FormData(form)
+      const exercises = [...form.querySelectorAll('.editor-exercise')].map(field => {
+        const weight = field.querySelector('[name="weight"]').value.trim().replace(',', '.')
+        if (weight && !/^\d+(?:\.\d{1,2})?$/.test(weight)) throw new Error('Informe a carga em kg com até duas casas decimais.')
+        return exercise({
+          id: field.dataset.id, name: field.querySelector('[name="exercise-name"]').value,
+          sets: field.querySelector('[name="sets"]').valueAsNumber,
+          reps: field.querySelector('[name="reps"]').valueAsNumber, weight: Number(weight)
+        })
+      })
+      const item = workout({ id: form.dataset.id, name: data.get('workout-name'), days: data.getAll('day').map(Number), exercises })
+      const exists = profile.workouts.some(existing => existing.id === item.id)
+      const workouts = exists ? profile.workouts.map(existing => existing.id === item.id ? item : existing) : [...profile.workouts, item]
+      if (!save({ ...profile, workouts })) return
+      dialog.close()
+      render()
+      notify('Treino salvo.')
+    } catch (reason) {
+      error.textContent = reason.message
+      error.hidden = false
+    }
+  }
+
+  function openSession(item) {
+    activeWorkout = item
+    const rows = item.exercises.map(value => '<label class="session-row"><input type="checkbox" name="done" value="' +
+      value.id + '"><span><strong>' + escape(value.name) + '</strong><span class="muted">' +
+      value.sets + ' séries × ' + value.reps + ' repetições' +
+      (value.weight ? ' · ' + number.format(value.weight) + ' kg' : '') + '</span></span></label>').join('')
+    openDialog(escape(item.name), '<form id="session-form"><p class="muted">Marque os exercícios feitos para incluí-los no histórico.</p>' +
+      '<div class="session-list">' + rows + '</div><div class="dialog-actions">' +
+      button('Cancelar', 'close', '') + '<button class="button primary" type="submit" disabled>' +
+      icon('check') + 'Concluir sessão</button></div></form>')
+  }
+
+  function exportBackup() {
+    const backup = new Blob([serialize(profile)], { type: 'application/json' })
+    const url = URL.createObjectURL(backup)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'GymHome-perfil-' + localDate() + '.json'
+    document.body.append(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 30000)
+    notify('Arquivo de backup gerado.')
+  }
+
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files[0]
+    fileInput.value = ''
+    if (!file) return
+    try {
+      const next = deserialize(await file.text())
+      confirmDialog('Importar perfil?', 'O arquivo contém ' + labelCount(next.workouts.length, 'treino', 'treinos') +
+        ' e ' + labelCount(next.history.length, 'sessão', 'sessões') + '. Ele substituirá o perfil salvo neste aparelho.',
+      'Substituir perfil', () => {
+        if (!save(next)) return false
+        render()
+        notify('Perfil importado.')
+      })
+    } catch (error) {
+      notify(error instanceof SyntaxError ? 'O arquivo selecionado não é um JSON válido.' : error.message)
+    }
+  })
+
+  document.addEventListener('submit', event => {
+    const form = event.target
+    if (form.id === 'profile-form') {
+      event.preventDefault()
+      if (save({ ...profile, name: form.elements.name.value.trim() })) {
+        storageIssue = false
+        document.querySelector('.warning')?.remove()
+        const avatar = document.querySelector('.avatar')
+        avatar.innerHTML = profile.name ? escape(Array.from(profile.name)[0].toLocaleUpperCase('pt-BR')) : icon('user')
+        notify('Perfil salvo.')
+      }
+    }
+    if (form.id === 'workout-form') {
+      event.preventDefault()
+      saveWorkout(form)
+    }
+    if (form.id === 'session-form' && activeWorkout) {
+      event.preventDefault()
+      const checked = new Set(new FormData(form).getAll('done'))
+      const exercises = activeWorkout.exercises.filter(item => checked.has(item.id))
+      if (!exercises.length) return
+      const record = { id: id(), name: activeWorkout.name, completedAt: new Date().toISOString(), exercises }
+      if (save({ ...profile, history: [record, ...profile.history] })) {
+        dialog.close()
+        render()
+        notify('Sessão registrada no histórico.')
+      }
+    }
+  })
+
+  dialog.addEventListener('close', () => {
+    document.body.append(notice)
+    activeWorkout = undefined
+  })
+
+  dialog.addEventListener('change', event => {
+    const form = event.target.closest('#session-form')
+    if (form) form.querySelector('[type="submit"]').disabled = !form.querySelector('input:checked')
+  })
+
+  function updateOfflineStatus() {
+    const status = document.querySelector('#offline-status')
+    if (!status) return
+    if (navigator.serviceWorker?.controller) status.textContent = 'Pronto para abrir sem internet.'
+    else if (!window.isSecureContext || !('serviceWorker' in navigator)) {
+      status.textContent = 'Abra o GymHome por HTTPS para instalar e usar offline neste aparelho.'
+    }
+  }
+
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault()
+    deferredInstall = event
+  })
+  window.addEventListener('appinstalled', () => {
+    deferredInstall = undefined
+    if (route === 'perfil') render()
+  })
+
+  async function install() {
+    if (deferredInstall) {
+      const prompt = deferredInstall
+      deferredInstall = undefined
+      try {
+        await prompt.prompt()
+        return
+      } catch {
+        // The browser menu is still available if its prompt expired.
+      }
+    }
+    openDialog('Instalar GymHome', '<p class="muted">No Android, abra o menu do Chrome e escolha <strong>Instalar app</strong>. No iPhone, use o Safari, toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong>. No Windows, use a opção de instalação do Edge ou Chrome.</p><div class="dialog-actions">' +
+      button('Fechar', 'close', '') + '</div>')
+  }
+
+  const actions = {
+    new: () => openEditor(),
+    edit: (_, item) => item && openEditor(item),
+    start: (_, item) => item && openSession(item),
+    close: () => dialog.close(),
+    'go-workouts': () => navigate('treinos'),
+    day: target => {
+      currentDay = Number(target.dataset.day)
+      render()
+      document.querySelector('.day[data-day="' + currentDay + '"]').focus({ preventScroll: true })
+    },
+    'add-exercise': target => {
+      const list = dialog.querySelector('#editor-exercises')
+      if (list.children.length >= 40) {
+        notify('Cada treino pode ter até 40 exercícios.')
+        return
+      }
+      list.insertAdjacentHTML('beforeend', exerciseEditor())
+      list.lastElementChild.querySelector('input').focus()
+    },
+    'remove-exercise': target => {
+      const field = target.closest('.editor-exercise')
+      if (field.parentElement.children.length > 1) {
+        const next = field.nextElementSibling || field.previousElementSibling
+        field.remove()
+        next.querySelector('input').focus()
+      } else notify('O treino precisa de pelo menos um exercício.')
+    },
+    'delete-workout': (_, item) => item && confirmDialog('Excluir treino?', 'O treino será removido da ficha. As sessões registradas continuam no histórico.', 'Excluir treino', () => {
+      if (!save({ ...profile, workouts: profile.workouts.filter(value => value.id !== item.id) })) return false
+      render()
+      notify('Treino excluído.')
+    }, true),
+    'delete-session': target => confirmDialog('Excluir registro?', 'Esta sessão será removida do seu histórico.', 'Excluir registro', () => {
+      if (!save({ ...profile, history: profile.history.filter(value => value.id !== target.dataset.id) })) return false
+      render()
+      notify('Registro excluído.')
+    }, true),
+    export: exportBackup,
+    import: () => fileInput.click(),
+    install
+  }
+
+  document.addEventListener('click', event => {
+    const button = event.target.closest('button')
+    if (!button) return
+    if (routes.includes(button.dataset.route)) navigate(button.dataset.route)
+    const action = actions[button.dataset.action]
+    if (typeof action === 'function') action(button, profile.workouts.find(item => item.id === button.dataset.id))
+  })
+
+  function updateDate() {
+    const text = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
+    document.querySelector('#today').textContent = text
+  }
+
+  window.addEventListener('storage', event => {
+    if (event.key !== storageKey && event.key !== null) return
+    if (dialog.open || main.contains(document.activeElement) && document.activeElement.matches('input')) {
+      notify('O perfil mudou em outra janela. Recarregue esta página antes de salvar.')
+      return
+    }
+    try {
+      const data = localStorage.getItem(storageKey)
+      profile = data ? deserialize(data) : createProfile()
+      lastSaved = data
+      storageIssue = false
+      render()
+    } catch {
+      notify('O perfil atualizado não pôde ser carregado.')
+    }
+  })
+
+  document.querySelectorAll('[data-icon]').forEach(element => element.insertAdjacentHTML('afterbegin', icon(element.dataset.icon)))
+  updateDate()
+  render()
+  if (location.protocol !== 'file:' && window.isSecureContext && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('controllerchange', updateOfflineStatus)
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      const status = document.querySelector('#offline-status')
+      if (status) status.textContent = 'O modo offline ainda não está pronto. Recarregue a página.'
+    })
+  }
+})()
+</script>
+</body>
+</html>
