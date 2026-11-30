@@ -39,12 +39,21 @@
   function metadata(value) {
     record(value)
     requireValue(['reps', 'time'].includes(value.type), 'Tipo de exercício inválido.')
-    return { name: text(value.name, 70), muscleGroup: text(value.muscleGroup, 60, true),
+    return { name: text(value.name, 160), muscleGroup: text(value.muscleGroup, 60, true),
       equipment: text(value.equipment, 60, true), type: value.type }
   }
 
   function exercise(value) {
-    return { ...metadata(value), id: id(value.id), notes: text(value.notes === undefined ? '' : value.notes, 800, true) }
+    const extra = {}
+    for (const key of ['difficulty', 'bodyRegion']) {
+      if (value[key] !== undefined) extra[key] = text(value[key], 80, true)
+    }
+    for (const key of ['demo', 'explanation']) {
+      if (value[key] === undefined) continue
+      requireValue(typeof value[key] === 'string' && (!value[key] || /^[A-Za-z0-9_-]{11}$/.test(value[key])), 'Referência de vídeo inválida.')
+      extra[key] = value[key]
+    }
+    return { ...metadata(value), ...extra, id: id(value.id), notes: text(value.notes === undefined ? '' : value.notes, 800, true) }
   }
 
   function prescription(value, type) {
@@ -98,14 +107,14 @@
   }
 
   function createProfile() {
-    return { catalogVersion: 2, name: '', exercises: initialExercises(), workouts: [], history: [], onboardingSeen: false }
+    return { catalogVersion: 4, name: '', exercises: GymHomeCatalog.merge(initialExercises(), GymHomeCatalogRows), workouts: [], history: [], onboardingSeen: false }
   }
 
   function validate(value) {
     record(value)
-    const exercises = unique(list(value.exercises, 0, 10000, exercise))
+    let exercises = unique(list(value.exercises, 0, 10000, exercise))
     const revision = value.catalogVersion === undefined ? 1 : value.catalogVersion
-    requireValue(integer(revision, 1, 2), 'Versão do catálogo inválida.')
+    requireValue(integer(revision, 1, 4), 'Versão do catálogo inválida.')
     if (revision === 1) {
       const names = new Set(exercises.map(ex => normalize(ex.name)))
       const ids = new Set(exercises.map(ex => ex.id))
@@ -114,9 +123,12 @@
         if (!names.has(normalize(ex.name)) && !ids.has(ex.id)) exercises.push(ex)
       }
     }
+    if (revision < 3) exercises = GymHomeCatalog.merge(exercises, GymHomeCatalogRows)
+    if (revision === 3) exercises = GymHomeCatalog.translateExisting(exercises, GymHomeCatalogRows)
+    requireValue(exercises.length <= 10000, 'A biblioteca excede o limite de 10 mil exercícios.')
     const lookup = new Map(exercises.map(item => [item.id, item]))
     requireValue(typeof value.onboardingSeen === 'boolean', 'Preferência do tutorial inválida.')
-    return { catalogVersion: 2, name: text(value.name, 60, true), exercises,
+    return { catalogVersion: 4, name: text(value.name, 60, true), exercises,
       workouts: unique(list(value.workouts, 0, 10000, item => workout(item, lookup))),
       history: unique(list(value.history, 0, 100000, historyEntry)), onboardingSeen: value.onboardingSeen }
   }

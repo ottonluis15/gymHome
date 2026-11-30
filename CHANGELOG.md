@@ -4,6 +4,8 @@ As versões seguem o versionamento semântico e a organização do Keep a Change
 
 ## Atualizações desde 2.0.0
 
+- Nomes em português para os 3.242 exercícios da planilha. A atualização preserva fichas, vídeos, nomes personalizados e histórico.
+- Filtros combináveis de nível, tipo e região do corpo na biblioteca e no seletor de exercícios do treino.
 - Biblioteca ampliada com 52 exercícios de calistenia. Perfis existentes recebem os novos cadastros uma única vez.
 
 ## [2.0.0] - 2026-11-29

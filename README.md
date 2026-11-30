@@ -5,7 +5,7 @@ Organize treinos e registre séries offline. O app é local, sem conta, serviço
 ## Primeiros passos
 
 1. Abra GymHome.html no Edge ou Chrome. Na primeira visita, o guia apresenta as telas. Para consultá-lo novamente, abra Ajuda ou Perfil.
-2. Em Exercícios, pesquise entre 122 movimentos por nome, grupo e equipamento. Edite um cadastro ou crie outro por repetições ou tempo.
+2. Em Exercícios, pesquise entre os movimentos do GymHome e da planilha Functional Fitness por nome, nível, tipo, região do corpo, grupo muscular e equipamento. Edite um cadastro ou crie outro por repetições ou tempo.
 3. Em Treinos, crie uma ficha, marque os dias e configure o descanso. Busque vários exercícios ou crie um dentro do editor. Ajuste ordem, carga, séries e repetições ou segundos.
 4. Inicie a ficha e marque cada série realizada. Para exercícios por tempo, inicie o cronômetro. Ao terminar, a série é marcada e começa o descanso. Pause, pule ou ajuste o descanso em 15 segundos.
 5. Concluir treino grava apenas as séries feitas. Consulte os detalhes em Histórico. Cancelar descarta o progresso após confirmação.
@@ -37,3 +37,9 @@ A sessão em andamento usa gymhome.session.v1 e sobrevive à recarga. Ela não i
 - tests/profile.test.js cobre migração, importação, validação, integridade e temporizadores. Execute na raiz com Node:
 
     node --test tests/profile.test.js
+
+## Planilha de exercícios
+
+A biblioteca inclui as 3.242 linhas da Functional Fitness Exercise Database v2.9 (Jensen Van Diepen). Os nomes dos exercícios da planilha aparecem em português. O identificador continua vinculado à linha de origem para reconhecer o exercício ao importar a planilha novamente. Na atualização, nomes personalizados e registros do histórico são preservados. Em Exercícios, clique no nome para ver dificuldade, região, grupo muscular, equipamento e os vídeos disponíveis. A lista funciona offline. Miniaturas e links do YouTube usam internet ao abrir os detalhes.
+
+Use **Exercícios → Importar planilha** para ler outro XLSX no mesmo formato e confirme a atualização. A leitura é local, identifica as sete colunas pelos títulos, inclusive em outra ordem, e extrai os destinos dos hiperlinks. A reimportação atualiza os itens correspondentes. Requer um navegador ou WebView atualizado com suporte à descompactação ZIP. A exportação de perfil inclui os dados dos exercícios e as referências de vídeo.

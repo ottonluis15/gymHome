@@ -2,7 +2,7 @@
   'use strict'
 
   const steps = [
-    ['Encontre um exercício', 'Abra Exercícios. Pesquise pelo nome ou combine grupo muscular e equipamento. Limpar filtros mostra a biblioteca completa.'],
+    ['Encontre um exercício', 'Abra Exercícios. Pesquise pelo nome ou combine nível, tipo, região do corpo, grupo muscular e equipamento. Limpar filtros mostra a biblioteca completa.'],
     ['Cadastre seus movimentos', 'Em Criar exercício, informe o nome e escolha repetições ou tempo. Você também pode guardar observações.'],
     ['Monte sua ficha', 'Em Treinos, escolha Novo treino, dê um nome e marque os dias. Sem dia fixo, a ficha aparece todos os dias.'],
     ['Organize as séries', 'Use Buscar exercício para selecionar vários ou Criar exercício para cadastrar durante a edição. Ajuste séries, repetições ou segundos e carga. Use Subir e Descer para ordenar.'],

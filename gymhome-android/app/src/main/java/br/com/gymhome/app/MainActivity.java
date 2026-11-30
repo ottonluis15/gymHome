@@ -44,6 +44,13 @@ public final class MainActivity extends Activity {
         web.getSettings().setAllowUniversalAccessFromFileURLs(false);
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if ("https".equals(uri.getScheme()) && "www.youtube.com".equals(uri.getHost())
+                        && "/watch".equals(uri.getPath())) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
+                    catch (android.content.ActivityNotFoundException error) { message("Nenhum aplicativo para abrir o vídeo."); }
+                    return true;
+                }
                 return !PAGE.equals(request.getUrl().buildUpon().fragment(null).build().toString());
             }
         });

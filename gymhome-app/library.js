@@ -2,12 +2,13 @@
   'use strict'
 
   const P = globalThis.GymHomeProfile
-  const filters = () => ({ query: '', group: '', equipment: '' })
+  const filters = () => ({ query: '', group: '', equipment: '', difficulty: '', type: '', bodyRegion: '' })
 
   function createLibrary(ui) {
     const { escape, button, openDialog, confirmDialog, notify } = ui
     const libraryFilters = filters()
     let pickerFilters = filters()
+    let limit = 60
     let selected = new Set()
     let draft
     let fromEditor = false
@@ -27,13 +28,21 @@
         '<label>Pesquisar por nome<input type="search" data-filter="query" value="' + escape(f.query) + '"></label>' +
         '<label>Grupo muscular<select data-filter="group">' + options(choices('muscleGroup', P.groups), f.group, 'Todos os grupos') + '</select></label>' +
         '<label>Equipamento<select data-filter="equipment">' + options(choices('equipment', P.equipment), f.equipment, 'Todos os equipamentos') +
+        '</select></label><label>Nível<select data-filter="difficulty">' +
+        options(choices('difficulty', ['Iniciante', 'Novato', 'Intermediário', 'Avançado', 'Especialista', 'Mestre', 'Grão-mestre', 'Lendário']), f.difficulty, 'Todos os níveis') + '</select></label>' +
+        '<label>Tipo<select data-filter="type"><option value="">Todos os tipos</option>' +
+        '<option value="reps"' + (f.type === 'reps' ? ' selected' : '') + '>Por repetições</option>' +
+        '<option value="time"' + (f.type === 'time' ? ' selected' : '') + '>Por tempo</option></select></label>' +
+        '<label>Região do corpo<select data-filter="bodyRegion">' + options(choices('bodyRegion', []), f.bodyRegion, 'Todas as regiões') +
         '</select></label>' + button('Limpar filtros', 'clear-filters') + '</div>' +
         '<p class="result-count muted" role="status"></p><div class="results"></div></section>'
     }
 
     function screen() {
-      return ui.heading('BIBLIOTECA', 'Exercícios', 'Escolha por nome, grupo muscular ou equipamento.',
-        button('Criar exercício', 'create-library', 'plus', 'button primary')) + browser(false)
+      return ui.heading('BIBLIOTECA', 'Exercícios', 'Pesquise pelo nome ou combine os filtros para encontrar um exercício.',
+        '<div class="tools">' + button('Importar planilha', 'import-workbook', 'upload') +
+        button('Criar exercício', 'create-library', 'plus', 'button primary') + '</div>') +
+        '<input type="file" id="xlsx-file" accept=".xlsx" hidden>' + browser(false)
     }
 
     function refresh(root) {
@@ -42,25 +51,29 @@
       const f = picker ? pickerFilters : libraryFilters
       const query = P.normalize(f.query)
       const rows = ui.profile().exercises.filter(ex => P.normalize(ex.name).includes(query) &&
-        (!f.group || ex.muscleGroup === f.group) && (!f.equipment || ex.equipment === f.equipment))
+        (!f.group || ex.muscleGroup === f.group) && (!f.equipment || ex.equipment === f.equipment) &&
+        (!f.difficulty || ex.difficulty === f.difficulty) && (!f.type || ex.type === f.type) &&
+        (!f.bodyRegion || ex.bodyRegion === f.bodyRegion))
         .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
       root.querySelector('.result-count').textContent = rows.length + (rows.length === 1 ? ' exercício encontrado' : ' exercícios encontrados') +
         (picker ? ' · Selecionados: ' + selected.size : '')
-      root.querySelector('.results').innerHTML = rows.length ? rows.map(ex => {
+      root.querySelector('.results').innerHTML = rows.length ? rows.slice(0, limit).map(ex => {
         const description = escape([ex.muscleGroup || 'Sem grupo', ex.equipment || 'Sem equipamento cadastrado',
-          ex.type === 'time' ? 'Por tempo' : 'Por repetições'].join(' · '))
+          ex.type === 'time' ? 'Por tempo' : 'Por repetições', 'Nível: ' + (ex.difficulty || 'Não informado'), 'Região: ' + (ex.bodyRegion || 'Não informada')].join(' · '))
         const title = '<strong>' + escape(ex.name) + '</strong><small>' + description + '</small>'
         if (picker) return '<label class="pick-row"><input type="checkbox" data-pick="' + ex.id + '"' +
           (selected.has(ex.id) ? ' checked' : '') + '><span>' + title + '</span></label>'
-        return '<article class="card library-card"><div>' + title + (ex.notes ? '<p>' + escape(ex.notes) + '</p>' : '') +
-          '</div>' + button('Editar', 'edit-exercise', 'pencil', 'button secondary', 'data-id="' + ex.id +
+        return '<article class="card library-card"><button type="button" class="exercise-summary" data-action="exercise-details" data-id="' + ex.id + '">' + title + (ex.notes ? '<p>' + escape(ex.notes) + '</p>' : '') +
+          '</button>' + button('Editar', 'edit-exercise', 'pencil', 'button secondary', 'data-id="' + ex.id +
           '" aria-label="Editar ' + escape(ex.name) + '"') + '</article>'
       }).join('') : '<div class="empty">Nenhum exercício encontrado. Ajuste os filtros ou crie um exercício.</div>'
+      if (rows.length > limit) root.querySelector('.results').insertAdjacentHTML('beforeend', button('Mostrar mais exercícios', 'more-results'))
       const add = root.parentElement.querySelector('[data-action="add-picked"]')
       if (add) add.disabled = selected.size === 0
     }
 
     function filterChange(target) {
+      if (target.id === 'xlsx-file') { importWorkbook(target); return }
       if (target.dataset.pick) {
         if (target.checked) selected.add(target.dataset.pick)
         else selected.delete(target.dataset.pick)
@@ -73,8 +86,41 @@
       if (!target.dataset.filter) return
       const root = target.closest('.exercise-browser')
       const f = root.dataset.picker === 'true' ? pickerFilters : libraryFilters
+      limit = 60
       f[target.dataset.filter] = target.value
       refresh(root)
+    }
+
+    async function importWorkbook(input) {
+      const file = input.files[0]
+      input.value = ''
+      if (!file) return
+      try {
+        const rows = await GymHomeReadWorkbook(file)
+        confirmDialog('Importar planilha?', rows.length + ' linhas lidas. Adicionar exercícios novos e atualizar as informações dos correspondentes?', 'Importar', () => {
+          const profile = ui.profile()
+          const exercises = GymHomeCatalog.merge(profile.exercises, rows, true)
+          if (!ui.save({ ...profile, exercises })) return false
+          ui.render()
+          notify('Planilha importada.')
+        })
+      } catch (error) { notify('Falha ao importar a planilha. ' + error.message) }
+    }
+
+    function details(target) {
+      const ex = ui.profile().exercises.find(value => value.id === target.dataset.id)
+      if (!ex) return
+      const fields = [['Nível de dificuldade', ex.difficulty], ['Grupo muscular', ex.muscleGroup],
+        ['Equipamento principal', ex.equipment], ['Região do corpo', ex.bodyRegion]]
+      const videos = [['Demonstração curta', ex.demo], ['Explicação detalhada', ex.explanation]].filter(([, id]) => id)
+      const links = videos.map(([label, id]) =>
+        '<a class="video-card" href="https://www.youtube.com/watch?v=' + id + '" target="_blank" rel="noopener noreferrer">' +
+        '<img loading="lazy" alt="" src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg"><span>' + label + ' no YouTube</span></a>').join('')
+      openDialog(ex.name, '<dl class="catalog-fields">' + fields.map(([label, value]) =>
+        '<dt>' + label + '</dt><dd>' + escape(value || 'Não informado') + '</dd>').join('') + '</dl>' +
+        (ex.notes ? '<p>' + escape(ex.notes) + '</p>' : '') + '<h3>Vídeos</h3>' +
+        (links ? '<div class="video-list">' + links + '</div><p class="muted">Miniaturas e vídeos precisam de internet.</p>' :
+          '<p class="muted">Nenhum vídeo cadastrado para este exercício.</p>'))
     }
 
     function clearFilters(target) {
@@ -89,10 +135,12 @@
       fromEditor = inEditor
       const value = ex || { id: P.newId(), name: '', muscleGroup: '', equipment: '', type: 'reps', notes: '' }
       openDialog(ex ? 'Editar exercício' : 'Criar exercício',
-        '<form id="exercise-form" data-id="' + value.id + '"><label>Nome<input name="name" required maxlength="70" value="' + escape(value.name) +
+        '<form id="exercise-form" data-id="' + value.id + '"><label>Nome<input name="name" required maxlength="160" value="' + escape(value.name) +
         '"></label><label>Grupo muscular<select name="muscleGroup">' + options(choices('muscleGroup', P.groups), value.muscleGroup, 'Sem categoria') +
         '</select></label><label>Equipamento<select name="equipment">' + options(choices('equipment', P.equipment), value.equipment, 'Sem categoria') +
-        '</select></label><label>Tipo<select name="type"><option value="reps">Repetições</option><option value="time"' +
+        '</select></label><label>Nível de dificuldade<input name="difficulty" maxlength="80" value="' + escape(value.difficulty || '') +
+        '"></label><label>Região do corpo<input name="bodyRegion" maxlength="80" value="' + escape(value.bodyRegion || '') +
+        '"></label><label>Tipo<select name="type"><option value="reps">Repetições</option><option value="time"' +
         (value.type === 'time' ? ' selected' : '') + '>Tempo</option></select></label><label>Observações (opcional)<textarea name="notes" maxlength="800">' +
         escape(value.notes) + '</textarea></label><p class="form-error" role="alert"></p><div class="dialog-actions">' +
         (ex ? button('Excluir exercício', 'delete-exercise', '', 'button danger', 'data-id="' + ex.id + '"') : '') +
@@ -114,7 +162,8 @@
     }
 
     function saveExercise(form) {
-      const value = P.exercise({ ...Object.fromEntries(new FormData(form)), id: form.dataset.id })
+      const original = ui.profile().exercises.find(ex => ex.id === form.dataset.id)
+      const value = P.exercise({ ...original, ...Object.fromEntries(new FormData(form)), id: form.dataset.id })
       const profile = ui.profile()
       const old = profile.exercises.find(ex => ex.id === value.id)
       const changed = old && old.type !== value.type && profile.workouts.some(w => w.items.some(i => i.exerciseId === value.id))
@@ -163,7 +212,7 @@
 
     function editor(focusAction) {
       const existing = ui.profile().workouts.some(w => w.id === draft.id)
-      openDialog(existing ? 'Editar treino' : 'Novo treino', '<form id="workout-form"><label>Nome do treino<input name="name" required maxlength="70" value="' +
+      openDialog(existing ? 'Editar treino' : 'Novo treino', '<form id="workout-form"><label>Nome do treino<input name="name" required maxlength="160" value="' +
         escape(draft.name) + '"></label><fieldset class="editor-days"><legend>Dias da semana</legend><div>' +
         P.days.map((d, i) => '<label class="day-choice"><input type="checkbox" name="day" value="' + i + '"' +
           (draft.days.includes(i) ? ' checked' : '') + '><span>' + d + '</span></label>').join('') + '</div></fieldset>' +
@@ -237,6 +286,8 @@
     }
 
     return { screen, refresh, filterChange, begin, saveExercise, saveWorkout, actions: {
+      'exercise-details': details, 'import-workbook': () => document.querySelector('#xlsx-file').click(),
+      'more-results': target => { limit += 60; refresh(target.closest('.exercise-browser')) },
       'clear-filters': clearFilters, 'create-library': () => openExercise(null, false),
       'edit-exercise': target => openExercise(ui.profile().exercises.find(ex => ex.id === target.dataset.id), false),
       'delete-exercise': removeExercise, 'draft-search': pick, 'add-picked': addPicked,

@@ -370,7 +370,7 @@
     if (event.target.matches('input[data-filter]')) library.filterChange(event.target)
   })
   document.addEventListener('change', event => {
-    if (event.target.matches('select[data-filter], [data-pick]')) library.filterChange(event.target)
+    if (event.target.matches('select[data-filter], [data-pick], #xlsx-file')) library.filterChange(event.target)
   })
   dialog.addEventListener('cancel', event => { event.preventDefault(); backDialog() })
   dialog.addEventListener('close', () => {

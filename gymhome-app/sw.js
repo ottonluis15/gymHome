@@ -1,9 +1,9 @@
 'use strict'
 
 const prefix = 'gymhome-shell-'
-const cacheName = prefix + 'v2-calistenia'
+const cacheName = prefix + 'v2-catalogo-pt-1'
 const shell = [
-  './', './index.html', './theme.css', './seed.js', './profile.js', './library.js', './session.js', './help.js', './app.js',
+  './', './index.html', './theme.css', './catalog-data.js', './exercise-names.js', './catalog.js', './xlsx.js', './seed.js', './profile.js', './library.js', './session.js', './help.js', './app.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png'
 ]
 const shellURLs = new Set(shell.map(path => new URL(path, self.registration.scope).href))

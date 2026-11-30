@@ -2,6 +2,9 @@
 
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
+require('../gymhome-app/catalog-data.js')
+require('../gymhome-app/exercise-names.js')
+require('../gymhome-app/catalog.js')
 require('../gymhome-app/seed.js')
 require('../gymhome-app/profile.js')
 require('../gymhome-app/session.js')
@@ -21,7 +24,7 @@ const migrate = () => P.deserialize(backup(1, legacy()))
 const fresh = () => P.createProfile()
 
 test('biblioteca independente, completa e com IDs e nomes únicos', () => {
-  const ex = fresh().exercises
+  const ex = GymHomeSeed.initialExercises()
   assert.ok(ex.length >= 60)
   assert.equal(new Set(ex.map(x => x.id)).size, ex.length)
   assert.equal(new Set(ex.map(x => P.normalize(x.name))).size, ex.length)
@@ -161,9 +164,49 @@ test('catálogo de calistenia atualiza perfis anteriores uma vez e respeita edi�
   delete old.catalogVersion
   old.exercises = [{ ...additions[0], id: 'meu-cadastro', notes: 'Personalizado' }]
   const updated = P.deserialize(backup(2, old))
-  assert.equal(updated.exercises.length, additions.length)
+  assert.equal(updated.exercises.filter(ex => !ex.id.startsWith("ff-")).length, additions.length)
   assert.equal(updated.exercises[0].notes, 'Personalizado')
   assert.equal(updated.exercises.filter(ex => ex.id === 'base-flexao-de-bracos').length, 0)
   const after = P.removeExercise(updated, additions[1].id)
   assert.deepEqual(P.deserialize(P.serialize(after)), after)
+})
+
+test('planilha v2.9 conserva linhas, IDs, vídeos e metadados no backup e na reimportação', () => {
+  const all = GymHomeCatalog.merge([], GymHomeCatalogRows)
+  assert.equal(all.length, 3242)
+  assert.equal(new Set(all.map(ex => ex.id)).size, all.length)
+  assert.equal(all.filter(ex => ex.demo).length, 2013)
+  assert.equal(all.filter(ex => ex.explanation).length, 950)
+  assert.deepEqual(GymHomeCatalog.merge(all, GymHomeCatalogRows, true), all)
+  const first = all[0]
+  assert.equal(first.name, 'Inseto morto com bola suíça')
+  assert.equal(first.demo, '5jDEulwWs04')
+  assert.equal(first.explanation, 'Sa4ZWmnSC5o')
+  assert.equal(first.difficulty, 'Iniciante')
+  assert.equal(first.bodyRegion, 'Tronco')
+  assert.equal(GymHomeCatalog.videoId('https://example.com/watch?v=' + first.demo), '')
+  const profile = fresh()
+  assert.deepEqual(P.deserialize(P.serialize(profile)), profile)
+})
+test('todas as traduções cabem no perfil e a revisão 3 preserva dados personalizados', () => {
+  const all = GymHomeCatalog.merge([], GymHomeCatalogRows)
+  for (const [index, ex] of all.entries()) {
+    assert.notEqual(ex.name, GymHomeCatalogRows[index][0])
+    assert.ok(ex.name.length <= 160, ex.name)
+  }
+  const [a, b] = all
+  const profile = { ...fresh(), catalogVersion: 3,
+    exercises: [{ ...a, name: GymHomeCatalogRows[0][0], notes: 'Minha anotação' }, { ...b, name: 'Minha ponte' }],
+    workouts: [{ id: 'meu-treino', name: 'Ficha A', days: [0], restSeconds: 60,
+      items: [{ exerciseId: a.id, sets: 3, reps: 12, weight: 0 }] }],
+    history: [{ id: 'sessao', name: 'Ficha A', completedAt: date, exercises: [{
+      name: GymHomeCatalogRows[0][0], muscleGroup: a.muscleGroup, equipment: a.equipment,
+      type: 'reps', sets: 3, setsDone: 2, reps: 12, weight: 0 }] }] }
+  const result = P.deserialize(backup(2, profile))
+  assert.equal(result.catalogVersion, 4)
+  assert.deepEqual(result.exercises.map(ex => [ex.id, ex.name]), [[a.id, a.name], [b.id, 'Minha ponte']])
+  assert.equal(result.exercises[0].notes, 'Minha anotação')
+  assert.deepEqual(result.workouts, profile.workouts)
+  assert.deepEqual(result.history, profile.history)
+  assert.deepEqual(P.deserialize(P.serialize(result)), result)
 })
