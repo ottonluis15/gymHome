@@ -1,0 +1,23 @@
+plugins { id 'com.android.application' version '8.7.3' }
+
+android {
+    namespace 'br.com.gymhome.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'br.com.gymhome.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 20000
+        versionName '2.0.0'
+    }
+    sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/gymhome'))
+}
+
+def bundlePage = tasks.register('bundleGymHome', Sync) {
+    from(rootProject.file('../GymHome.html'))
+    into(layout.buildDirectory.dir('generated/gymhome'))
+    doFirst {
+        if (!rootProject.file('../GymHome.html').isFile()) throw new GradleException('GymHome.html ausente na raiz do projeto.')
+    }
+}
+tasks.named('preBuild').configure { dependsOn(bundlePage) }

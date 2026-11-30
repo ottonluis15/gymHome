@@ -1,24 +1,27 @@
 (() => {
   'use strict'
 
-  const { createProfile, days, exercise, workout, serialize, deserialize, localDate } = globalThis.GymHomeProfile
-  const storageKey = 'gymhome.profile.v1'
+  const { createProfile, days, snapshot, serialize, deserialize, localDate } = globalThis.GymHomeProfile
+  const storageKey = 'gymhome.profile.v2'
+  const legacyKey = 'gymhome.profile.v1'
   const main = document.querySelector('#main')
   const dialog = document.querySelector('#dialog')
   const fileInput = document.querySelector('#backup-file')
   const notice = document.querySelector('#notice')
-  const routes = ['treinos', 'historico', 'perfil']
+  const routes = ['treinos', 'exercicios', 'historico', 'perfil', 'ajuda']
   const weekday = date => (date.getDay() + 6) % 7
   const number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
-  let profile = createProfile()
+  let profile
   let route = 'treinos'
   let currentDay = weekday(new Date())
-  let activeWorkout
+  let dialogBack
+  let dialogOpener
   let deferredInstall
   let noticeTimer
   let storageIssue = false
 
   const icons = {
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-1 1-2 1.5-2 3m0 3h.01"/>',
     dumbbell: '<path d="M6 5h3v14H6zM15 5h3v14h-3zM3 8h3v8H3zM18 8h3v8h-3zM9 12h6"/>',
     calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
     user: '<circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>',
@@ -44,9 +47,7 @@
     })[char])
   }
 
-  function id() {
-    return globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + '-' + Math.random().toString(36).slice(2)
-  }
+
 
   function notify(message) {
     if (dialog.open) dialog.append(notice)
@@ -56,31 +57,48 @@
     noticeTimer = setTimeout(() => notice.classList.remove('visible'), 4500)
   }
 
-  let lastSaved
-  try {
+  let lastSaved = null
+  let legacySaved = null
+  let recoveryOnly = false
+
+  function loadLocal() {
     lastSaved = localStorage.getItem(storageKey)
-    if (lastSaved) profile = deserialize(lastSaved)
-  } catch {
-    storageIssue = true
+    legacySaved = lastSaved === null ? localStorage.getItem(legacyKey) : null
+    const raw = lastSaved ?? legacySaved
+    profile = raw === null ? createProfile() : deserialize(raw)
+    storageIssue = false
+    recoveryOnly = false
+    if (raw !== null && (legacySaved !== null || JSON.parse(raw.trimStart()).profile.catalogVersion !== profile.catalogVersion)) save(profile)
   }
 
-  function save(nextProfile) {
+  function save(nextProfile, recovering = false) {
     try {
-      if (localStorage.getItem(storageKey) !== lastSaved) {
-        notify('O perfil mudou em outra janela. Recarregue esta página antes de salvar.')
+      if (recoveryOnly && !recovering) {
+        notify('Importe um backup válido para recuperar o perfil.')
+        return false
+      }
+      if (localStorage.getItem(storageKey) !== lastSaved ||
+          (lastSaved === null && localStorage.getItem(legacyKey) !== legacySaved)) {
+        notify('O perfil mudou em outra janela. Recarregue antes de salvar.')
         return false
       }
       const data = serialize(nextProfile)
       localStorage.setItem(storageKey, data)
       lastSaved = data
+      legacySaved = null
       profile = nextProfile
       storageIssue = false
+      recoveryOnly = false
       return true
-    } catch {
-      notify('Não foi possível salvar no aparelho. Verifique o espaço e o armazenamento do navegador.')
+    } catch (error) {
+      storageIssue = true
+      notify(error.name === 'Error' ? error.message : 'Não foi possível gravar os dados neste aparelho.')
       return false
     }
   }
+
+  try { loadLocal() }
+  catch { profile ??= createProfile(); recoveryOnly = true; storageIssue = true }
 
   function button(text, action, iconName, className = 'button secondary', attributes = '') {
     return '<button type="button" class="' + className + '" data-action="' + action + '" ' + attributes + '>' +
@@ -96,10 +114,17 @@
     return count + ' ' + (count === 1 ? singular : plural)
   }
 
+  function format(row) {
+    const sets = row.setsDone ?? row.sets
+    return sets + ' × ' + (row.type === 'time' ? row.durationSeconds + ' s' : row.reps) +
+      (row.weight ? ' · ' + number.format(row.weight) + ' kg' : '')
+  }
+
   function exerciseRows(exercises) {
-    return '<ul class="exercise-list">' + exercises.map(item =>
-      '<li><strong>' + escape(item.name) + '</strong><span>' + item.sets + ' × ' + item.reps +
-      (item.weight ? ' · ' + number.format(item.weight) + ' kg' : '') + '</span></li>').join('') + '</ul>'
+    return '<ul class="exercise-list">' + exercises.map(row =>
+      '<li><div><strong>' + escape(row.name) + '</strong><small>' +
+      escape([row.muscleGroup, row.equipment].filter(Boolean).join(' · ')) +
+      '</small></div><span>' + format(row) + '</span></li>').join('') + '</ul>'
   }
 
   function empty(iconName, title, description, action = '') {
@@ -114,9 +139,9 @@
       '</span><button class="icon-button" type="button" aria-label="Editar ' + escape(item.name) +
       '" data-action="edit" ' + itemId + '>' + icon('pencil') + '</button></div><h3>' + escape(item.name) +
       '</h3><p class="muted card-description">' + weekdayList + ' · ' +
-      labelCount(item.exercises.length, 'exercício', 'exercícios') + '</p>' +
-      exerciseRows(item.exercises) + '<div class="card-actions">' +
-      button('Iniciar treino', 'start', 'play', 'button primary', itemId) + '</div></article>'
+      labelCount(item.items.length, 'exercício', 'exercícios') + '</p>' +
+      exerciseRows(snapshot(profile, item)) + '<div class="card-actions">' +
+      button(session.current()?.workoutId === item.id ? 'Retomar treino' : 'Iniciar treino', 'start', 'play', 'button primary', itemId) + '</div></article>'
   }
 
   function trainingScreen() {
@@ -176,19 +201,23 @@
       '</span><h2>Dados pessoais</h2><form id="profile-form"><label>Nome ou apelido<input name="name" maxlength="60" placeholder="Como quer ser chamado?" value="' +
       escape(profile.name) + '"></label><button class="button primary" type="submit">Salvar perfil</button></form></section>' +
       '<section class="card setting"><span class="card-icon">' + icon('shield') +
-      '</span><h2>Backup do perfil</h2><p class="muted">O arquivo JSON inclui seu nome, ficha de treino e histórico.</p><div class="backup-actions">' +
+      '</span><h2>Backup do perfil</h2><p class="muted">O arquivo JSON inclui seu nome, biblioteca, fichas e histórico.</p><div class="backup-actions">' +
       button('Exportar arquivo', 'export', 'download') + button('Importar arquivo', 'import', 'upload') + '</div></section>' +
-      (canInstall ? '<section class="card setting"><span class="card-icon">' + icon('download') +
-        '</span><h2>Instalar GymHome</h2><p class="muted" id="offline-status">Verificando disponibilidade offline…</p>' +
-        button('Instalar aplicativo', 'install', 'download') + '</section>' : '') + '</div>'
+      '<section class="card setting">' + icon('list') + '<h2>Guia do GymHome</h2>' +
+      button('Abrir tutorial', 'help', 'list') + '</section>' +
+      (location.protocol !== 'file:' ? '<section class="card setting"><span class="card-icon">' + icon('download') +
+        '</span><h2>Uso offline</h2><p class="muted" id="offline-status">Verificando disponibilidade offline…</p>' +
+        (canInstall ? button('Instalar aplicativo', 'install', 'download') : '') + '</section>' : '') + '</div>'
   }
 
   function render() {
-    const screens = { treinos: trainingScreen, historico: historyScreen, perfil: profileScreen }
-    const warning = storageIssue ? '<p class="warning">O perfil salvo não pôde ser carregado. Você pode recuperar os dados importando um backup.</p>' : ''
-    main.innerHTML = warning + screens[route]()
+    const screens = { treinos: trainingScreen, exercicios: library.screen, historico: historyScreen, perfil: profileScreen,
+      ajuda: () => GymHomeHelp(ui), sessao: session.screen }
+    const warning = storageIssue ? '<p class="warning">Houve um problema com o armazenamento local. Confira o espaço disponível ou recupere o perfil importando um backup.</p>' : ''
+    main.innerHTML = warning + screens[route.startsWith('treino/') ? 'sessao' : route]()
+    library.refresh(main.querySelector('.exercise-browser'))
     document.querySelectorAll('nav [data-route]').forEach(link => {
-      if (link.dataset.route === route) link.setAttribute('aria-current', 'page')
+      if (link.dataset.route === route || (inSession() && link.dataset.route === 'treinos')) link.setAttribute('aria-current', 'page')
       else link.removeAttribute('aria-current')
     })
     const avatar = document.querySelector('.avatar')
@@ -196,95 +225,99 @@
     updateOfflineStatus()
   }
 
-  function navigate(next) {
-    if (route === next) return
+  const inSession = () => route.startsWith('treino/')
+  const sessionPath = () => 'treino/' + session.current().workoutId
+
+  function replaceHash(next) {
+    // Only the fragment changes, including in the portable file:// document.
+    history.replaceState(null, '', '#/' + next)
+  }
+
+  function showRoute(next) {
+    if (dialog.open) closeDialog()
     route = next
     render()
     window.scrollTo(0, 0)
     main.focus({ preventScroll: true })
+    session.updateWake()
   }
 
-  function openDialog(title, body) {
-    dialog.innerHTML = '<header class="dialog-header"><h2 id="dialog-title">' + title +
+  function navigate(next) {
+    if (next !== route || location.hash !== '#/' + next) location.hash = '/' + next
+  }
+
+  function syncSession() {
+    if (!inSession()) {
+      if (!dialog.open && route === 'treinos') render()
+      return
+    }
+    const next = session.current() ? sessionPath() : 'treinos'
+    replaceHash(next)
+    showRoute(next)
+  }
+
+  function resolveRoute(initial = false) {
+    const previous = route
+    const requested = location.hash.replace(/^#\/?/, '')
+    const active = session.current()
+    let next = requested || (initial && active ? sessionPath() : profile.onboardingSeen ? 'treinos' : 'ajuda')
+    if (!routes.includes(next) && !/^treino\/[a-z0-9-]{1,60}$/.test(next)) next = 'treinos'
+    if (!initial && inSession() && active && next !== sessionPath()) {
+      if (!window.confirm('Sair e descartar a sessão em andamento? Para guardar as séries feitas, escolha Concluir treino.') || !session.discard()) {
+        // Restore the session as a new entry so another Back can leave it.
+        if (location.hash !== '#/' + previous) location.hash = '/' + previous
+        return
+      }
+    }
+    if (next.startsWith('treino/')) {
+      const id = next.slice(7)
+      const w = profile.workouts.find(item => item.id === id)
+      if (session.current() && session.current().workoutId !== id) {
+        next = sessionPath()
+        notify('Retome ou cancele a sessão em andamento antes de iniciar outra.')
+      } else if (!session.current() && (!w || !session.start(w))) next = 'treinos'
+      if (requested !== next) replaceHash(next)
+    } else if (requested && requested !== next) replaceHash(next)
+    showRoute(next)
+    if (next === 'ajuda' && !profile.onboardingSeen && !recoveryOnly) save({ ...profile, onboardingSeen: true })
+    session.tick()
+  }
+
+  function closeDialog() {
+    dialogBack = null
+    dialog.close()
+    if (!dialogOpener?.isConnected) main.focus({ preventScroll: true })
+  }
+
+  function backDialog() {
+    if (dialogBack) dialogBack()
+    else closeDialog()
+  }
+
+  function openDialog(title, body, back = null) {
+    if (notice.parentElement === dialog) document.body.append(notice)
+    if (!dialog.open) dialogOpener = document.activeElement
+    dialogBack = back
+    dialog.innerHTML = '<header class="dialog-header"><h2 id="dialog-title" tabindex="-1">' + escape(title) +
       '</h2><button type="button" class="icon-button" aria-label="Fechar" data-action="close">' + icon('close') + '</button></header>' + body
     if (!dialog.open) dialog.showModal()
+    dialog.querySelector('#dialog-title').focus()
   }
 
-  function confirmDialog(title, description, confirmLabel, callback, destructive = false) {
-    openDialog(title, '<p class="muted">' + description + '</p><div class="dialog-actions">' +
+  function confirmDialog(title, description, confirmLabel, callback, destructive = false, back = null) {
+    openDialog(title, '<p class="muted">' + escape(description) + '</p><div class="dialog-actions">' +
       button('Cancelar', 'close', '') + '<button class="button ' + (destructive ? 'danger' : 'primary') +
-      '" id="confirm-action" type="button">' + confirmLabel + '</button></div>')
+      '" id="confirm-action" type="button">' + escape(confirmLabel) + '</button></div>', back)
     dialog.querySelector('#confirm-action').addEventListener('click', () => {
-      if (callback() !== false) dialog.close()
+      if (callback() !== false) closeDialog()
     })
   }
 
-  function exerciseEditor(item = { id: id(), name: '', sets: 3, reps: 12, weight: 0 }) {
-    return '<fieldset class="editor-exercise" data-id="' + item.id + '"><legend>Exercício</legend>' +
-      '<div class="exercise-title"><label>Nome<input name="exercise-name" maxlength="70" required value="' +
-      escape(item.name) + '" placeholder="Ex.: Agachamento"></label>' +
-      '<button type="button" class="icon-button" data-action="remove-exercise" aria-label="Remover exercício">' +
-      icon('close') + '</button></div><div class="exercise-fields">' +
-      '<label>Séries<input name="sets" type="number" inputmode="numeric" required min="1" max="30" value="' + item.sets + '"></label>' +
-      '<label>Repetições<input name="reps" type="number" inputmode="numeric" required min="1" max="999" value="' + item.reps + '"></label>' +
-      '<label>Carga (kg)<input name="weight" type="text" inputmode="decimal" maxlength="7" value="' +
-      String(item.weight).replace('.', ',') + '" placeholder="0"></label></div></fieldset>'
-  }
-
-  function openEditor(item) {
-    const initialDays = item?.days ?? [currentDay]
-    const dayInputs = days.map((day, index) => '<label class="day-choice"><input type="checkbox" name="day" value="' +
-      index + '"' + (initialDays.includes(index) ? ' checked' : '') + '><span>' + day + '</span></label>').join('')
-    openDialog(item ? 'Editar treino' : 'Novo treino',
-      '<form id="workout-form" data-id="' + (item?.id ?? id()) + '"><label>Nome do treino<input name="workout-name" maxlength="70" required value="' +
-      escape(item?.name ?? '') + '" placeholder="Ex.: Peito e tríceps"></label>' +
-      '<fieldset class="editor-days"><legend>Dias da semana</legend><div>' + dayInputs + '</div></fieldset>' +
-      '<div id="editor-exercises">' + (item?.exercises.map(exerciseEditor).join('') ?? exerciseEditor()) + '</div>' +
-      button('Adicionar exercício', 'add-exercise', 'plus') +
-      '<p class="form-error" role="alert" hidden></p><div class="dialog-actions">' +
-      (item ? button('Excluir treino', 'delete-workout', '', 'button danger', 'data-id="' + item.id + '"') : '') +
-      '<button class="button primary" type="submit">Salvar treino</button></div></form>')
-  }
-
-  function saveWorkout(form) {
-    const error = form.querySelector('.form-error')
-    try {
-      const data = new FormData(form)
-      const exercises = [...form.querySelectorAll('.editor-exercise')].map(field => {
-        const weight = field.querySelector('[name="weight"]').value.trim().replace(',', '.')
-        if (weight && !/^\d+(?:\.\d{1,2})?$/.test(weight)) throw new Error('Informe a carga em kg com até duas casas decimais.')
-        return exercise({
-          id: field.dataset.id, name: field.querySelector('[name="exercise-name"]').value,
-          sets: field.querySelector('[name="sets"]').valueAsNumber,
-          reps: field.querySelector('[name="reps"]').valueAsNumber, weight: Number(weight)
-        })
-      })
-      const item = workout({ id: form.dataset.id, name: data.get('workout-name'), days: data.getAll('day').map(Number), exercises })
-      const exists = profile.workouts.some(existing => existing.id === item.id)
-      const workouts = exists ? profile.workouts.map(existing => existing.id === item.id ? item : existing) : [...profile.workouts, item]
-      if (!save({ ...profile, workouts })) return
-      dialog.close()
-      render()
-      notify('Treino salvo.')
-    } catch (reason) {
-      error.textContent = reason.message
-      error.hidden = false
-    }
-  }
-
-  function openSession(item) {
-    activeWorkout = item
-    const rows = item.exercises.map(value => '<label class="session-row"><input type="checkbox" name="done" value="' +
-      value.id + '"><span><strong>' + escape(value.name) + '</strong><span class="muted">' +
-      value.sets + ' séries × ' + value.reps + ' repetições' +
-      (value.weight ? ' · ' + number.format(value.weight) + ' kg' : '') + '</span></span></label>').join('')
-    openDialog(escape(item.name), '<form id="session-form"><p class="muted">Marque os exercícios feitos para incluí-los no histórico.</p>' +
-      '<div class="session-list">' + rows + '</div><div class="dialog-actions">' +
-      button('Cancelar', 'close', '') + '<button class="button primary" type="submit" disabled>' +
-      icon('check') + 'Concluir sessão</button></div></form>')
-  }
-
   function exportBackup() {
+    if (location.protocol === 'file:' && window.GymHomeAndroid?.exportProfile) {
+      window.GymHomeAndroid.exportProfile(serialize(profile), localDate())
+      return
+    }
     const backup = new Blob([serialize(profile)], { type: 'application/json' })
     const url = URL.createObjectURL(backup)
     const link = document.createElement('a')
@@ -303,10 +336,10 @@
     if (!file) return
     try {
       const next = deserialize(await file.text())
-      confirmDialog('Importar perfil?', 'O arquivo contém ' + labelCount(next.workouts.length, 'treino', 'treinos') +
+      confirmDialog('Importar perfil?', 'O arquivo contém ' + labelCount(next.exercises.length, 'exercício', 'exercícios') + ', ' + labelCount(next.workouts.length, 'treino', 'treinos') +
         ' e ' + labelCount(next.history.length, 'sessão', 'sessões') + '. Ele substituirá o perfil salvo neste aparelho.',
       'Substituir perfil', () => {
-        if (!save(next)) return false
+        if (!save(next, true)) return false
         render()
         notify('Perfil importado.')
       })
@@ -317,43 +350,34 @@
 
   document.addEventListener('submit', event => {
     const form = event.target
-    if (form.id === 'profile-form') {
-      event.preventDefault()
-      if (save({ ...profile, name: form.elements.name.value.trim() })) {
-        storageIssue = false
-        document.querySelector('.warning')?.remove()
-        const avatar = document.querySelector('.avatar')
-        avatar.innerHTML = profile.name ? escape(Array.from(profile.name)[0].toLocaleUpperCase('pt-BR')) : icon('user')
+    event.preventDefault()
+    try {
+      if (form.id === 'workout-form') library.saveWorkout()
+      if (form.id === 'exercise-form') library.saveExercise(form)
+      if (form.id === 'profile-form' && save({ ...profile, name: form.elements.name.value.trim() })) {
+        render()
+        main.querySelector('[type="submit"]').focus()
         notify('Perfil salvo.')
       }
-    }
-    if (form.id === 'workout-form') {
-      event.preventDefault()
-      saveWorkout(form)
-    }
-    if (form.id === 'session-form' && activeWorkout) {
-      event.preventDefault()
-      const checked = new Set(new FormData(form).getAll('done'))
-      const exercises = activeWorkout.exercises.filter(item => checked.has(item.id))
-      if (!exercises.length) return
-      const record = { id: id(), name: activeWorkout.name, completedAt: new Date().toISOString(), exercises }
-      if (save({ ...profile, history: [record, ...profile.history] })) {
-        dialog.close()
-        render()
-        notify('Sessão registrada no histórico.')
-      }
+    } catch (error) {
+      const message = form.querySelector('.form-error')
+      if (message) message.textContent = error.message
+      else notify(error.message)
     }
   })
 
+  document.addEventListener('input', event => {
+    if (event.target.matches('input[data-filter]')) library.filterChange(event.target)
+  })
+  document.addEventListener('change', event => {
+    if (event.target.matches('select[data-filter], [data-pick]')) library.filterChange(event.target)
+  })
+  dialog.addEventListener('cancel', event => { event.preventDefault(); backDialog() })
   dialog.addEventListener('close', () => {
     document.body.append(notice)
-    activeWorkout = undefined
+    if (!dialog.open && !dialogOpener?.isConnected && document.activeElement === document.body) main.focus()
   })
-
-  dialog.addEventListener('change', event => {
-    const form = event.target.closest('#session-form')
-    if (form) form.querySelector('[type="submit"]').disabled = !form.querySelector('input:checked')
-  })
+  document.querySelector('.skip').addEventListener('click', event => { event.preventDefault(); main.focus() })
 
   function updateOfflineStatus() {
     const status = document.querySelector('#offline-status')
@@ -388,34 +412,32 @@
       button('Fechar', 'close', '') + '</div>')
   }
 
+  const ui = { profile: () => profile, day: () => currentDay, save, render, escape, icon, button, heading, notify,
+    openDialog, confirmDialog, closeDialog, format, inSession, navigate, sync: syncSession,
+    home: () => { replaceHash('treinos'); showRoute('treinos') } }
+  const library = GymHomeLibrary(ui)
+  const session = GymHomeSession.createSessionUI(ui)
   const actions = {
-    new: () => openEditor(),
-    edit: (_, item) => item && openEditor(item),
-    start: (_, item) => item && openSession(item),
-    close: () => dialog.close(),
+    ...library.actions, ...session.actions,
+    new: () => library.begin(),
+    edit: (_, item) => item && library.begin(item),
+    start: (_, item) => {
+      if (!item) return
+      if (!session.current() && !session.start(item)) return
+      if (session.current().workoutId !== item.id) notify('Retome ou cancele a sessão anterior antes de começar outra.')
+      navigate(sessionPath())
+    },
+    close: backDialog,
     'go-workouts': () => navigate('treinos'),
+    help: () => navigate('ajuda'),
+
     day: target => {
       currentDay = Number(target.dataset.day)
       render()
       document.querySelector('.day[data-day="' + currentDay + '"]').focus({ preventScroll: true })
     },
-    'add-exercise': target => {
-      const list = dialog.querySelector('#editor-exercises')
-      if (list.children.length >= 40) {
-        notify('Cada treino pode ter até 40 exercícios.')
-        return
-      }
-      list.insertAdjacentHTML('beforeend', exerciseEditor())
-      list.lastElementChild.querySelector('input').focus()
-    },
-    'remove-exercise': target => {
-      const field = target.closest('.editor-exercise')
-      if (field.parentElement.children.length > 1) {
-        const next = field.nextElementSibling || field.previousElementSibling
-        field.remove()
-        next.querySelector('input').focus()
-      } else notify('O treino precisa de pelo menos um exercício.')
-    },
+
+
     'delete-workout': (_, item) => item && confirmDialog('Excluir treino?', 'O treino será removido da ficha. As sessões registradas continuam no histórico.', 'Excluir treino', () => {
       if (!save({ ...profile, workouts: profile.workouts.filter(value => value.id !== item.id) })) return false
       render()
@@ -444,26 +466,20 @@
     document.querySelector('#today').textContent = text
   }
 
+  window.addEventListener('hashchange', () => resolveRoute())
   window.addEventListener('storage', event => {
-    if (event.key !== storageKey && event.key !== null) return
-    if (dialog.open || main.contains(document.activeElement) && document.activeElement.matches('input')) {
-      notify('O perfil mudou em outra janela. Recarregue esta página antes de salvar.')
+    if (![storageKey, legacyKey, null].includes(event.key)) return
+    if (dialog.open || main.contains(document.activeElement) && document.activeElement.matches('input, textarea, select')) {
+      notify('O perfil mudou em outra janela. Recarregue antes de salvar.')
       return
     }
-    try {
-      const data = localStorage.getItem(storageKey)
-      profile = data ? deserialize(data) : createProfile()
-      lastSaved = data
-      storageIssue = false
-      render()
-    } catch {
-      notify('O perfil atualizado não pôde ser carregado.')
-    }
+    try { loadLocal(); render() }
+    catch { recoveryOnly = true; storageIssue = true; notify('O perfil atualizado não pôde ser carregado.') }
   })
 
   document.querySelectorAll('[data-icon]').forEach(element => element.insertAdjacentHTML('afterbegin', icon(element.dataset.icon)))
   updateDate()
-  render()
+  resolveRoute(true)
   if (location.protocol !== 'file:' && window.isSecureContext && 'serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('controllerchange', updateOfflineStatus)
     navigator.serviceWorker.register('./sw.js').catch(() => {
